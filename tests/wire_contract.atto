@@ -1,7 +1,15 @@
 import module proxy_wire from "../src/proxy_wire";
+import module http_framing from "../src/http_framing";
 import module proxy_yaml from "../src/proxy_yaml";
 
 pub routine main(): int {
+  // Existing wire-contract runner also exercises shared strict framing.
+  if http_framing.parse(
+    "CONNECT api.example.test:443 HTTP/1.1\r\nHost: api.example.test:443\r\n\r\n", "forward").is_err() ||
+    http_framing.parse(
+    "CONNECT api.example.test:443 HTTP/1.1\r\nHost: api.example.test:443\r\ncontent-length: 0\r\n\r\n", "forward").is_ok(); then
+    stdio.println("FAIL bodyless HTTP/1.1 framed admission smoke"); return 1;
+  fi
   val String source = "version: ores.proxy/v1\nmode: forward\nlisten:\n  host: 127.0.0.1\n  port: 8080\nruntime:\n  carriers: 20\n  actors: 100\n  max_inflight: 1024\npolicy:\n  deny_private: true\n  allow_domains: example.test,api.example.test\n  connect_ports: 443\n";
   val parsed = proxy_yaml.parse(source, "forward");
   if parsed.is_err(); then stdio.println("FAIL fixture"); return 1; fi
@@ -19,6 +27,16 @@ pub routine main(): int {
   val outside = proxy_wire.connect("CONNECT foo.evil.test:443 HTTP/1.1", "foo.evil.test:443").unwrap();
   if proxy_wire.configured_connect(rt borrow config, rt borrow outside); then
     stdio.println("FAIL outside configured domain"); return 1;
+  fi
+  // A caller can construct Target directly; the policy layer must not
+  // accept a path-bearing or non-CONNECT forged metadata object.
+  val forged_path = new proxy_wire.Target("CONNECT", "api.example.test", "/admin", true);
+  val forged_method = new proxy_wire.Target("GET", "api.example.test", "", true);
+  val forged_tunnel = new proxy_wire.Target("CONNECT", "api.example.test", "", false);
+  if proxy_wire.configured_connect(rt borrow config, rt borrow forged_path) ||
+    proxy_wire.configured_connect(rt borrow config, rt borrow forged_method) ||
+    proxy_wire.configured_connect(rt borrow config, rt borrow forged_tunnel); then
+    stdio.println("FAIL forged CONNECT metadata admission"); return 1;
   fi
   if proxy_wire.connect("CONNECT api.example.test:80 HTTP/1.1", "api.example.test:80").is_ok() ||
     proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1", "evil.test:443").is_ok() ||
