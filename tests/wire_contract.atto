@@ -1,0 +1,90 @@
+import module proxy_wire from "../src/proxy_wire";
+import module http_framing from "../src/http_framing";
+import module proxy_yaml from "../src/proxy_yaml";
+
+pub routine main(): int {
+  // Existing wire-contract runner also exercises shared strict framing.
+  if http_framing.parse(
+    "CONNECT api.example.test:443 HTTP/1.1\r\nHost: api.example.test:443\r\n\r\n", "forward").is_err() ||
+    http_framing.parse(
+    "CONNECT api.example.test:443 HTTP/1.1\r\nHost: api.example.test:443\r\ncontent-length: 0\r\n\r\n", "forward").is_ok(); then
+    stdio.println("FAIL bodyless HTTP/1.1 framed admission smoke"); return 1;
+  fi
+  val String source = "version: ores.proxy/v1\nmode: forward\nlisten:\n  host: 127.0.0.1\n  port: 8080\nruntime:\n  carriers: 20\n  actors: 100\n  max_inflight: 1024\npolicy:\n  deny_private: true\n  allow_domains: example.test,api.example.test\n  connect_ports: 443\n";
+  val parsed = proxy_yaml.parse(source, "forward");
+  if parsed.is_err(); then stdio.println("FAIL fixture"); return 1; fi
+  val config = parsed.unwrap();
+  val allowed = proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1",
+    "api.example.test:443");
+  if allowed.is_err(); then stdio.println("FAIL canonical CONNECT"); return 1; fi
+  val allowed_target = allowed.unwrap();
+  if !proxy_wire.configured_connect(rt borrow config, rt borrow allowed_target); then
+    stdio.println("FAIL configured destination"); return 1;
+  fi
+  if proxy_wire.connect("CONNECT foo.evil.test:443 HTTP/1.1", "foo.evil.test:443").is_err(); then
+    stdio.println("FAIL canonical but unauthorized parse separation"); return 1;
+  fi
+  val outside = proxy_wire.connect("CONNECT foo.evil.test:443 HTTP/1.1", "foo.evil.test:443").unwrap();
+  if proxy_wire.configured_connect(rt borrow config, rt borrow outside); then
+    stdio.println("FAIL outside configured domain"); return 1;
+  fi
+  // A caller can construct Target directly; the policy layer must not
+  // accept a path-bearing or non-CONNECT forged metadata object.
+  val forged_path = new proxy_wire.Target("CONNECT", "api.example.test", "/admin", true);
+  val forged_method = new proxy_wire.Target("GET", "api.example.test", "", true);
+  val forged_tunnel = new proxy_wire.Target("CONNECT", "api.example.test", "", false);
+  if proxy_wire.configured_connect(rt borrow config, rt borrow forged_path) ||
+    proxy_wire.configured_connect(rt borrow config, rt borrow forged_method) ||
+    proxy_wire.configured_connect(rt borrow config, rt borrow forged_tunnel); then
+    stdio.println("FAIL forged CONNECT metadata admission"); return 1;
+  fi
+  if proxy_wire.connect("CONNECT api.example.test:80 HTTP/1.1", "api.example.test:80").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1", "evil.test:443").is_ok() ||
+    proxy_wire.connect("GET http://api.example.test HTTP/1.1", "api.example.test").is_ok() ||
+    proxy_wire.connect("CONNECT user@api.example.test:443 HTTP/1.1", "user@api.example.test:443").is_ok() ||
+    proxy_wire.connect("CONNECT [::1]:443 HTTP/1.1", "[::1]:443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.0", "api.example.test:443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1\r\n", "api.example.test:443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1",
+      "api.example.test:443\r\nForwarded: evil").is_ok() ||
+    proxy_wire.connect("CONNECT API.example.test:443 HTTP/1.1",
+      "API.example.test:443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test.:443 HTTP/1.1",
+      "api.example.test.:443").is_ok(); then
+    stdio.println("FAIL CONNECT authority rejection"); return 1;
+  fi
+
+  // Additional adversarial authority vectors. This pure parser is not the
+  // transport's raw duplicate-Host/framing validator.
+  if proxy_wire.connect("CONNECT api.example.test:443  HTTP/1.1",
+      "api.example.test:443").is_ok() ||
+    proxy_wire.connect("connect api.example.test:443 HTTP/1.1",
+      "api.example.test:443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:0443 HTTP/1.1",
+      "api.example.test:0443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443:443 HTTP/1.1",
+      "api.example.test:443:443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443/ HTTP/1.1",
+      "api.example.test:443/").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1",
+      "api.example.test:443 ").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1",
+      "API.EXAMPLE.TEST:443").is_ok() ||
+    proxy_wire.connect("CONNECT api_example.test:443 HTTP/1.1",
+      "api_example.test:443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test.:443 HTTP/1.1",
+      "api.example.test.:443").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1",
+      "api.example.test:443\u0000").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1",
+      "api.example.test:443\n").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1",
+      "api.example.test:443\t").is_ok() ||
+    proxy_wire.connect("CONNECT api.example.test:443 HTTP/1.1",
+      "api.example.test:443#fragment").is_ok(); then
+    stdio.println("FAIL ambiguous CONNECT authority variants");
+    return 1;
+  fi
+  stdio.println("PASS forward CONNECT grammar and configured-domain policy (no tunnel)");
+  return 0;
+}
