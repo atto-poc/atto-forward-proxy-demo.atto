@@ -30,6 +30,7 @@ tests/middleware_generation_contract.atto
 tests/middleware_manifest_contract.atto
 tests/native-harness-extended.atto
 tests/network_admission_contract.atto
+tests/oreslang_testing.atto
 tests/path_admission_contract.atto
 tests/security_admission_contract.atto
 tests/service_bindings_contract.atto
@@ -38,4 +39,3 @@ tests/slot_pool_contract.atto
 tests/traffic_controls_contract.atto
 tests/wire_contract.atto
 tests/yaml_policy_contract.atto
-vendor/oreslang/testing.atto
