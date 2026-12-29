@@ -10,6 +10,8 @@ The proposed network data plane is **not** implemented. This document describes 
 - `tests/yaml_policy_contract.atto`: strict YAML admission, malicious scalar/comment inputs, domain validation, and complexity bounds.
 - `tests/generation_contract.atto`: pure prepare/publish/abort semantics, stale epoch rejection, prior-snapshot identity.
 - `tests/middleware_generation_contract.atto`: old/new policy isolation and unsupported middleware rejection.
+- `tests/service_bindings_contract.atto`: generation-scoped symbolic actor bindings, invalid/undeclared service rejection, and old/new generation isolation.
+- `tests/connect_admission_contract.atto`: canonical allowlisted CONNECT planning through a declared actor policy plus domain/port/Host/private-target/service negative cases; every intent remains non-authorizing.
 
 The workflow deliberately requires the self-hosted `oreslang-jdk25` runner label, `actions/setup-java` JDK 25, and an **approved and installed** `oreslang` executable in `PATH`. It uses only `contents: read`, does not check out the private compiler repository, and rejects fork-origin PR execution on this runner. The runner should be an ephemeral, unprivileged, dedicated validation environment with no deployment credentials and no untrusted co-tenants.
 

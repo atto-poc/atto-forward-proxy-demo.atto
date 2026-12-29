@@ -52,3 +52,6 @@ The source-policy workflow accepts pushes to the narrowly scoped `ci-mirror/atto
 
 A new pure-source audit fails if symbolic CONNECT metadata gains socket authority, loses policy actor/DNS/port checks, imports network call primitives into pure modules, or exposes the self-hosted native runner to PR heads. Eleven synthetic positive/negative mutation controls execute in source-only CI. These are not native compiler, DNS, authentication or tunneling tests.
 
+## Performance laboratory
+
+See [bench/README.md](bench/README.md) for correctness-gated NGINX/HAProxy baselines, latency/throughput sweeps, provenance and native AttoLang policy workloads. `bench/connect_policy_workload.ores` is a separate 200,000-plan microbenchmark for the pure non-authorizing CONNECT planner; it is never comparable to network proxy throughput. Forwarding and CONNECT remain explicitly blocked until actual AttoLang transport gates pass.
