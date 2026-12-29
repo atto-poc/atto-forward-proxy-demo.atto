@@ -1,8 +1,8 @@
 # Staged typed HTTP header names
 
-Both native Oreslang proxy repos intentionally carry the same local
-`src/header_policy.ores` implementation until a **verified** shared
-Oreslang HTTP standard-library module and cross-repo dependency contract exist.
+Both native AttoLang proxy repos intentionally carry the same local
+`src/header_policy.atto` implementation until a **verified** shared
+AttoLang HTTP standard-library module and cross-repo dependency contract exist.
 Do not assume two source copies are a published, shared stdlib.
 
 The module now declares a closed nominal `HeaderName` enum. It maps known,
@@ -33,9 +33,9 @@ helpers; the module itself is not a complete HTTP parser.
 - This enum change is **staged**, not compiler-proven: nominal enum parsing,
   execution, import/export identity and LLVM/Graal parity remain under
   development in the compiler repos. Keep proxy PRs draft until exact-head
-  `oreslang --check` and native Oreslang tests pass on the approved runner.
-- Contract sources: `tests/header_policy_contract.ores` and
-  `tests/header_enum_contract.ores`, both checked and executed from the
+  `oreslang --check` and native AttoLang tests pass on the approved runner.
+- Contract sources: `tests/header_policy_contract.atto` and
+  `tests/header_enum_contract.atto`, both checked and executed from the
   exact-head native-contracts workflow.
 - Do not deploy HTTP forwarding solely because header classification passes.
   Request smuggling, duplicate fields, HTTP/2 semantics, WebSocket upgrades,
@@ -73,4 +73,4 @@ validated header set.
 The Connection token-list helper rejects non-ASCII whitespace before
 `trim()` (including Unicode whitespace that could otherwise disappear).
 Raw HTTP parsing still owns duplicate and framing validation. Native
-`tests/header_middleware_config_contract.ores` exercises both proxy modes.
+`tests/header_middleware_config_contract.atto` exercises both proxy modes.
