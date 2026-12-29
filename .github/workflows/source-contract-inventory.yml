@@ -104,7 +104,7 @@ jobs:
           done
           test -z "$(find src tests config -type l -print -quit)"
           echo 'TRACKED_SOURCE_CONTRACT_INVENTORY_PASS required_files=9'
-- name: Verify trusted native verifier source hardening
+      - name: Verify trusted native verifier source hardening
         shell: bash
         run: |
           set -euo pipefail
@@ -190,7 +190,7 @@ jobs:
           bash -n ci/native-release-evidence-v1.sh
           bash -n ci/test-native-release-evidence-v1.sh
           bash ci/test-native-release-evidence-v1.sh
-- name: Host-only adversarial ORES_TEST receipt checks (not guest evidence)
+      - name: Host-only adversarial ORES_TEST receipt checks (not guest evidence)
         shell: bash
         run: |
           set -euo pipefail
