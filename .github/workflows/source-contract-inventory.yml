@@ -104,7 +104,7 @@ jobs:
           done
           test -z "$(find src tests config -type l -print -quit)"
           echo 'TRACKED_SOURCE_CONTRACT_INVENTORY_PASS required_files=9'
-      - name: Verify trusted native verifier source hardening
+- name: Verify trusted native verifier source hardening
         shell: bash
         run: |
           set -euo pipefail
@@ -190,6 +190,17 @@ jobs:
           bash -n ci/native-release-evidence-v1.sh
           bash -n ci/test-native-release-evidence-v1.sh
           bash ci/test-native-release-evidence-v1.sh
+- name: Host-only adversarial ORES_TEST receipt checks (not guest evidence)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in ci/native-harness-cases.txt ci/verify-native-harness.sh ci/verify-native-harness-receipts.sh ci/test-native-harness-receipts.sh; do
+            test -f "$file"
+            test ! -L "$file"
+            git ls-files --error-unmatch -- "$file" >/dev/null
+          done
+          bash -n ci/verify-native-harness.sh ci/verify-native-harness-receipts.sh ci/test-native-harness-receipts.sh
+          bash ci/test-native-harness-receipts.sh
       - name: Clearly separate source inventory from runtime verdict
         shell: bash
         run: echo 'SOURCE_INVENTORY_ONLY; native compile/execute and network tests NOT_EXECUTED.'

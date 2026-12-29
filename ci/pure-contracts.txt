@@ -9,7 +9,9 @@ tests/lexical_admission_contract.atto
 tests/load_balancer_contract.atto
 tests/middleware_generation_contract.atto
 tests/middleware_manifest_contract.atto
+tests/native-harness-extended.atto
 tests/network_admission_contract.atto
+tests/oreslang_testing.atto
 tests/path_admission_contract.atto
 tests/security_admission_contract.atto
 tests/service_bindings_contract.atto
