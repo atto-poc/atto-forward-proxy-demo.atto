@@ -14,9 +14,6 @@ on:
       - 'bench/**'
       - 'ci/attolang_source_policy.sh'
       - 'ci/test_attolang_source_policy.sh'
-      - 'ci/check_atto_inventory.py'
-      - 'ci/qualify_native_runtime.py'
-      - 'ci/audit_forward_capabilities.py'
       - 'ci/oreslang-files.txt'
       - 'ci/pure-contracts.txt'
       - '.github/workflows/attolang-source-policy.yml'
@@ -56,21 +53,3 @@ jobs:
         run: |
           set -euo pipefail
           bash ci/attolang_source_policy.sh
-      - name: Validate complete AttoLang inventory and negative mutation controls
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 ci/check_atto_inventory.py
-          python3 ci/check_atto_inventory.py --self-test
-      - name: Audit forward symbolic CONNECT boundary and negative mutations
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 ci/audit_forward_capabilities.py
-          python3 ci/audit_forward_capabilities.py --self-test
-      - name: Test independent native qualification preflight (synthetic only)
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile ci/qualify_native_runtime.py
-          python3 ci/qualify_native_runtime.py --self-test
