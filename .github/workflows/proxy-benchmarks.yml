@@ -1,0 +1,48 @@
+name: Proxy Benchmark Harness
+on:
+  pull_request:
+    paths: ['bench/**', 'tests/perf_policy_contract.ores', '.github/workflows/proxy-benchmarks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  harness-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      - name: Install benchmark dependencies
+        run: |
+          rustup toolchain install 1.90.0 --profile minimal --component rustfmt
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends nginx haproxy jq
+          # Use fixture-specific configs only; stop distribution default listeners.
+          sudo systemctl stop nginx haproxy || true
+      - name: Check Rust formatting and correctness tests
+        working-directory: bench
+        run: |
+          cargo fmt --manifest-path driver/Cargo.toml --check
+          cargo test --manifest-path driver/Cargo.toml --locked
+          bash -n run.sh policy.sh
+          bash test-summary.sh
+      - name: Bind benchmark provenance to checked-out Git objects
+        shell: bash
+        run: |
+          echo "BENCH_SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "BENCH_SOURCE_TREE_SHA=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
+      - name: Run baseline correctness smoke (no performance release gate)
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          export PATH="/usr/sbin:$PATH"
+          bash bench/run.sh
+      - name: Preserve exact config, version, raw samples and summary evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: proxy-benchmark-smoke-${{ github.run_id }}
+          path: ${{ runner.temp }}/ores-proxy-bench.*/
+          retention-days: 14
