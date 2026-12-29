@@ -1,6 +1,6 @@
 // Pure Oreslang proxy control-plane spelling checks (NOT live socket evidence).
-import class TestCase, TestSuite, TestOptions, RunSummary, TestOutcome from '../vendor/oreslang/testing';
-import fnc expect_true, expect_false, run_suite, require_success from '../vendor/oreslang/testing';
+import class TestCase, TestSuite, TestOptions, RunSummary, TestOutcome from './oreslang_testing';
+import fnc expect_true, expect_false, run_suite, require_success from './oreslang_testing';
 import module proxy_yaml from '../src/proxy_yaml';
 
 fnc subdomain_accepted(): TestOutcome {
