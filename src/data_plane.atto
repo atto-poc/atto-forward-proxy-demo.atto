@@ -1,0 +1,67 @@
+// Forward proxy data plane: absolute-form HTTP requests and CONNECT tunnels.
+//
+// A destination needs two approvals: this source must list it, and the
+// launcher must grant it with --allow-net-connect. Neither is enough alone.
+import namespace http as client from std.http;
+
+define actor ForwardWorker as
+  susp receive(ActorMail<String> mail): void {
+    val request = http.claim(mail.value);
+    val target = request.target;
+
+    if request.method eq "CONNECT" do
+      if !(target eq "127.0.0.1:18181" || target eq "127.0.0.1:18183") do
+        await request.respond(403, "text/plain", "destination not allowed");
+        return;
+      fi
+      val done = trap! await request.tunnel(target, 60000);
+      if done.is_err() && request.can_respond do
+        await request.respond(502, "text/plain", "destination unavailable");
+      fi
+      return;
+    fi
+
+    if !target.starts_with("http://") do
+      await request.respond(400, "text/plain", "absolute-form target required");
+      return;
+    fi
+    // The slash ends the authority, so "127.0.0.1:18181.evil" or "127.0.0.1:18181@evil" cannot match.
+    if !target.starts_with("http://127.0.0.1:18181/") do
+      await request.respond(403, "text/plain", "destination not allowed");
+      return;
+    fi
+
+    // The runtime copies end-to-end headers and drops hop-by-hop ones. This replaces or adds.
+    val headers = Array.of(Tuple.of("Via", "1.1 atto"));
+
+    val opened = trap! await client.forward(borrow! request, request.method, target, headers, 16777216);
+    if opened.is_err() do
+      if request.can_respond do await request.respond(502, "text/plain", "origin unavailable"); fi
+      return;
+    fi
+    val response = (take! opened).unwrap();
+
+    request.set_header("Via", "1.1 atto");
+    request.set_header("X-Proxy-Version", "1");
+    val sent = trap! await request.relay_response(take! response, 1073741824);
+    if sent.is_err() && request.can_respond do
+      await request.respond(502, "text/plain", "origin failed");
+    fi
+    return;
+  }
+end
+
+pub susp fnc main(): void {
+  val pool = client.configure_pool("http://127.0.0.1:18181", 64, 1024, 30000, 600000, 30000);
+  if pool.is_err() do
+    stdio.log("invalid origin pool configuration");
+    return;
+  fi
+  val server = http.listen_proxy("127.0.0.1", 18190, 1024, 16777216, 30000);
+  val handler = http.handler("ForwardWorker").pooled(128);
+  stdio.println(server.port);
+  loop {
+    val request = await server.accept();
+    handler.dispatch(take! request);
+  }
+}
