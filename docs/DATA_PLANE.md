@@ -11,27 +11,27 @@ still only checks YAML and exits 78. The two are not connected: the data plane d
 which are on the `feat/proxy-data-path-20270101` branches of the five compilers.
 
 On Linux x64 all 23 wire checks of [proxy-lab](https://github.com/atto-lang/atto-platform-conformance/tree/feat/proxy-lab-20270101/tools/proxy-lab)
-pass on LLVM, Cranelift, .NET, Java and Graal
-([run](https://github.com/the1mills/atto-ci-mirror-test/actions/runs/53197425319); that run is marked failed because its later speed step had a script error).
+pass on LLVM, Cranelift, .NET, Java and Graal ([run](https://github.com/the1mills/atto-ci-mirror-test/actions/runs/53211102768)).
 Replacing the worker under load was tested with the
 [reverse proxy](https://github.com/atto-poc/atto-reverse-proxy-demo.atto/blob/feat/native-data-plane-20270101/docs/DATA_PLANE.md),
 not with this program.
 
-The commits of this run: LLVM `ebc42963`, Cranelift `5aac6142`, .NET `daa83d87`, Java `ab0695f7`, Graal `5064d2b5`.
+Commits of this run: Cranelift `5aac6142`, .NET `daa83d87`, Java `3c5bcb45`, Graal `89a57de1`, and LLVM `76561f7e`, which
+is the proxy branch plus [atto-source.llvm #2940](https://github.com/atto-lang/atto-source.llvm/pull/2940). Cranelift programs use the same
+LLVM runtime.
 
 ## Speed
 
-Measured on a shared 4-core Linux runner with 64 clients, median of three rounds, no errors
-([run](https://github.com/the1mills/atto-ci-mirror-test/actions/runs/53203700151)). The load program and the origins run on the same machine, so compare only numbers
-from this table.
+Measured on a shared 4-core Linux runner with 64 clients, median of three rounds, no errors ([run](https://github.com/the1mills/atto-ci-mirror-test/actions/runs/53211102768)).
+The load program and the origins run on the same machine, so compare only numbers from this table.
 
 | Proxy | 1 KiB, requests/s | 64 KiB, requests/s |
 |---|--:|--:|
-| LLVM | 32,039 | 20,082 |
-| Cranelift | 31,561 | 20,455 |
-| Java | 24,144 | 16,890 |
-| .NET | 22,553 | 16,181 |
-| Graal | 19,333 | 13,593 |
+| LLVM | 35,622 | 20,569 |
+| Cranelift | 35,218 | 21,042 |
+| Java | 25,157 | 16,198 |
+| .NET | 22,423 | 15,290 |
+| Graal | 19,769 | 13,307 |
 
 No other forward proxy was measured, so this table shows only how the backends compare.
 
