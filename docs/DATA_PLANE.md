@@ -6,10 +6,34 @@ still only checks YAML and exits 78. The two are not connected: the data plane d
 
 ## Status
 
-**Not yet runnable with a compiler from `main`.** The program uses host operations proposed in
-[atto-spec `language/hosted-http-proxy-v1.md`](https://github.com/atto-lang/atto-spec/blob/docs/hosted-http-proxy-20270101/language/hosted-http-proxy-v1.md).
-Support is being added on the `feat/proxy-data-path-20270101` branches of the LLVM, Cranelift, .NET,
-Graal and Java compilers. Until a wire run on a backend is recorded here, treat that backend as unproven.
+**Works on all five backends, but not yet with a compiler from `main`.** It needs the host operations in
+[atto-spec `language/hosted-http-proxy-v1.md`](https://github.com/atto-lang/atto-spec/blob/docs/hosted-http-proxy-20270101/language/hosted-http-proxy-v1.md),
+which are on the `feat/proxy-data-path-20270101` branches of the five compilers.
+
+On Linux x64 all 23 wire checks of [proxy-lab](https://github.com/atto-lang/atto-platform-conformance/tree/feat/proxy-lab-20270101/tools/proxy-lab)
+pass on LLVM, Cranelift, .NET, Java and Graal
+([run](https://github.com/the1mills/atto-ci-mirror-test/actions/runs/53197425319); that run is marked failed because its later speed step had a script error).
+Replacing the worker under load was tested with the
+[reverse proxy](https://github.com/atto-poc/atto-reverse-proxy-demo.atto/blob/feat/native-data-plane-20270101/docs/DATA_PLANE.md),
+not with this program.
+
+The commits of this run: LLVM `ebc42963`, Cranelift `5aac6142`, .NET `daa83d87`, Java `ab0695f7`, Graal `5064d2b5`.
+
+## Speed
+
+Measured on a shared 4-core Linux runner with 64 clients, median of three rounds, no errors
+([run](https://github.com/the1mills/atto-ci-mirror-test/actions/runs/53203700151)). The load program and the origins run on the same machine, so compare only numbers
+from this table.
+
+| Proxy | 1 KiB, requests/s | 64 KiB, requests/s |
+|---|--:|--:|
+| LLVM | 32,039 | 20,082 |
+| Cranelift | 31,561 | 20,455 |
+| Java | 24,144 | 16,890 |
+| .NET | 22,553 | 16,181 |
+| Graal | 19,333 | 13,593 |
+
+No other forward proxy was measured, so this table shows only how the backends compare.
 
 ## What it does
 
