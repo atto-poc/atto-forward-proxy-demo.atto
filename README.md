@@ -6,6 +6,8 @@
 
 This repository now contains native AttoLang source for strict YAML-subset admission, deterministic route and middleware policy checking, CLI status handling, and self-contained AttoLang contract tests. The network data plane, actor-generation swaps and cross-backend transport integration remain gated. Valid YAML exits 78 instead of pretending an HTTP proxy has started.
 
+`src/data_plane.atto` is a separate forwarding program for HTTP and CONNECT. It needs compiler support that is not on `main` yet: see [docs/DATA_PLANE.md](docs/DATA_PLANE.md).
+
 Entry: `src/main.atto`. Config: `config/example.yaml`. Runtime architecture and limitations: `docs/ARCHITECTURE.md`. The source tree contains no Python, Rust, JavaScript or shell application scripts.
 
 This repository is maintained at [atto-lang/atto-forward-proxy-demo.atto](https://github.com/atto-lang/atto-forward-proxy-demo.atto); use `https://github.com/atto-lang/atto-forward-proxy-demo.atto.git` for Git remotes and canonical `.atto` source examples. The normative language contract is [atto-spec](https://github.com/atto-lang/atto-spec), with executable guest evidence tracked by [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance). Follow current ownership, borrowing, effects, actor, and syntax rules there; do not infer implemented features from a README or unexecuted CI.
@@ -30,7 +32,7 @@ Examples should document their dependencies, expected output, negative/error cas
 
 ## Security audit (forward, October 22, 2026)
 
-The runtime is **NOT a forwarding proxy**. No destination capability may be created from `configured_domain`, `configured_connect`, or `upstream_origin` alone. `require_header` means *header presence*, NOT authentication or authorization. Never use it to protect a real upstream service without a separately verified authentication middleware.
+`src/main.atto` is **NOT a forwarding proxy**. No destination capability may be created from `configured_domain`, `configured_connect`, or `upstream_origin` alone. `require_header` means *header presence*, NOT authentication or authorization. Never use it to protect a real upstream service without a separately verified authentication middleware.
 
 The strict YAML subset now uses canonical [a-z0-9-] names for routes/middleware; forbids hop-by-hop, proxy credentials, and request-framing control header names as `require_header`; and rejects arbitrary IPv4 upstream spellings (v0 explicitly permits loopback `127.0.0.1`, `localhost`, or syntactically valid DNS names). Exact DNS/IP/TLS safety remains a separate network-layer release gate. Source policy still lacks a race-free configuration file descriptor and an input byte-size cap before `fs.read_text`.
 
